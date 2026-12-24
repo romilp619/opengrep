@@ -967,7 +967,35 @@ let filter_targets ~(folder_filters : (Fppath.t * Gitignore.filter) list)
          (List.rev_append selected2 selected, List.rev_append skipped2 skipped))
        ([], [])
 
+(* Path used to match '--include' and '--exclude' against a file given on
+   the command line. Outside a VCS the file's project path is only its last
+   segment, so a pattern that refers to a parent folder or to the whole path
+   misses it. The path relative to the current folder is used when the file
+   lies under it, which is the path a scan of that folder would match. A
+   file outside the current folder is matched on its resolved absolute
+   path, so a pattern without a slash, such as 'generated', still sees the
+   parent folders. *)
+let ppath_for_file_cli_filters (fpath : Fpath.t) : Ppath.t option =
+  match Ppath.in_project ~root:(Rfpath.getcwd ()) fpath with
+  | Ok ppath -> Some ppath
+  | Error (_ : string) -> (
+      match Rpath.of_fpath fpath with
+      | Ok rpath -> Some (Ppath.create (Fpath.segs (Rpath.to_fpath rpath)))
+      | Error (_ : string) -> None)
+
+(* '--exclude' patterns alone, anchored at the current folder: the project
+   filter of a file given on the command line is anchored at the file's
+   folder and cannot see those patterns on the path from the current
+   folder. *)
+let make_cli_exclude_filter (patterns : string list) : Gitignore.filter =
+  Semgrepignore.create ~cli_patterns:patterns
+    ~default_semgrepignore_patterns:Semgrepignore.Empty
+    ~exclusion_mechanism:{ Semgrepignore.use_semgrepignore_files = false }
+    ~project_root:(Rfpath.to_fpath (Rfpath.getcwd ()))
+    () ~builtin_patterns_root:Ppath.root
+
 let get_targets_from_filesystem ~(filter_of : Fppath.t -> Gitignore.filter)
+    ~(cli_exclude_filter : Gitignore.filter option)
     (include_filter : Include_filter.t option) conf
     (project_roots : Project.roots) =
   List.fold_left
@@ -1001,11 +1029,43 @@ let get_targets_from_filesystem ~(filter_of : Fppath.t -> Gitignore.filter)
                kind comes from the Unix.stat above, so a root that is a
                symlink to a file is filtered as that file and not dropped
                for being a symlink. *)
+            (* The project filter is applied without '--include': that
+               filter is applied afterwards on the path from the current
+               folder, which is the path those patterns are written
+               against. '--exclude' is applied on that path as well, in
+               addition to the project filter. *)
+            let ppath_cli =
+              Option.value
+                (ppath_for_file_cli_filters scan_root.fpath)
+                ~default:scan_root.ppath
+            in
+            let skipped_cli (selection_events : Gitignore.selection_event list)
+                : Fppath.t list * Out.skipped_target list =
+              ([], [ skipped_of_ignored selection_events scan_root.fpath ])
+            in
             (match
-               filter_path ~kind:Unix.S_REG (filter_of scan_root) include_filter
-                 scan_root
+               filter_path ~kind:Unix.S_REG (filter_of scan_root) None scan_root
              with
-            | Keep -> keep_if_readable ()
+            | Keep -> (
+                let excluded_by_cli =
+                  match cli_exclude_filter with
+                  | None -> None
+                  | Some (filt : Gitignore.filter) -> (
+                      match Gitignore_filter.select filt ppath_cli with
+                      | Gitignore.Ignored, selection_events ->
+                          Some selection_events
+                      | Gitignore.Not_ignored, _ -> None)
+                in
+                match excluded_by_cli with
+                | Some selection_events -> skipped_cli selection_events
+                | None -> (
+                    match
+                      apply_include_filter Gitignore.Not_ignored []
+                        include_filter ppath_cli
+                    with
+                    | Gitignore.Ignored, selection_events ->
+                        skipped_cli selection_events
+                    | Gitignore.Not_ignored, _ -> keep_if_readable ()))
             | Skip skipped -> ([], [ skipped ])
             | Dir
             | Ignore_silently ->
@@ -1149,8 +1209,14 @@ let get_targets_for_project conf (project_roots : Project.roots) : Fppath.t targ
            | None -> Right root)
   in
   let project_roots = { project_roots with scanning_roots } in
+  let cli_exclude_filter =
+    if conf.apply_includes_excludes_to_file_targets then
+      Some (make_cli_exclude_filter conf.exclude)
+    else None
+  in
   let walk () =
-    get_targets_from_filesystem ~filter_of include_filter conf project_roots
+    get_targets_from_filesystem ~filter_of ~cli_exclude_filter include_filter
+      conf project_roots
   in
   (* Obtain the list of files from git if possible because it does it
      faster than what we can do by scanning the filesystem: *)

@@ -296,6 +296,30 @@ let check_scanned_in_git_repo (caps : Scan_subcommand.caps) (msg : string)
                    Fpath.to_string m.path)
             |> List.sort String.compare)))
 
+(* The same check outside a git repository: a file given on the command
+   line then has its folder as project root, so '--include' and '--exclude'
+   see a different in-project path than they do in a git project. *)
+let check_scanned ?(git : bool = true) (caps : Scan_subcommand.caps)
+    (msg : string) ~(files : F.t list) ~(expected : string list)
+    (args : string list) : unit -> unit =
+ fun () ->
+  with_env_app_token (fun () ->
+      Testutil_git.with_git_repo ~verbose:true ~really_create_git_repo:git files
+        (fun (_ : Fpath.t) ->
+          Alcotest.(check (list string))
+            msg expected
+            (json_matches caps ([ "-e"; "MARK"; "-l"; "generic" ] @ args)
+            |> List_.map (fun (m : Semgrep_output_v1_t.cli_match) ->
+                   Fpath.to_string m.path)
+            |> List.sort String.compare)))
+
+let force_exclude_files : F.t list =
+  [
+    F.dir "generated" [ F.File ("gen.js", "MARK\n") ];
+    F.dir "src" [ F.File ("app.js", "MARK\n") ];
+    F.File ("keep.js", "MARK\n");
+  ]
+
 let tests (caps : < Scan_subcommand.caps >) =
   Testo.categorize "Osemgrep Scan targets (e2e)"
     ((filecount_dirs
@@ -924,4 +948,117 @@ let tests (caps : < Scan_subcommand.caps >) =
            ~rule:"include-star-hidden" ~dir:"."
            ~expected:(fun _ -> [ ".hidden.py" ])
            (fun _ -> [ "." ]));
+      (* '--force-exclude' applies '--exclude' and '--include' to a file
+         given on the command line. Outside git that file's project root is
+         its folder, so a pattern that refers to a parent folder or to the
+         whole path has to be checked both in and out of a git repository. *)
+      t "force exclude: without the flag a folder exclude leaves the file"
+        (check_scanned ~git:false caps "the file is scanned"
+           ~files:force_exclude_files ~expected:[ "generated/gen.js" ]
+           [ "--exclude"; "generated"; "generated/gen.js" ]);
+      t "force exclude: folder pattern, no git"
+        (check_scanned ~git:false caps "the file is excluded"
+           ~files:force_exclude_files ~expected:[]
+           [ "--force-exclude"; "--exclude"; "generated"; "generated/gen.js" ]);
+      t "force exclude: full relative path, no git"
+        (check_scanned ~git:false caps "the file is excluded"
+           ~files:force_exclude_files ~expected:[]
+           [
+             "--force-exclude";
+             "--exclude";
+             "generated/gen.js";
+             "generated/gen.js";
+           ]);
+      t "force exclude: basename pattern, no git"
+        (check_scanned ~git:false caps "the file is excluded"
+           ~files:force_exclude_files ~expected:[]
+           [ "--force-exclude"; "--exclude"; "gen.js"; "generated/gen.js" ]);
+      t "force exclude: glob pattern, no git"
+        (check_scanned ~git:false caps "the file is excluded"
+           ~files:force_exclude_files ~expected:[]
+           [ "--force-exclude"; "--exclude"; "*.js"; "generated/gen.js" ]);
+      t "force exclude: unrelated folder pattern, no git"
+        (check_scanned ~git:false caps "the file is scanned"
+           ~files:force_exclude_files ~expected:[ "generated/gen.js" ]
+           [ "--force-exclude"; "--exclude"; "src"; "generated/gen.js" ]);
+      t "force exclude: folder walk still excludes, no git"
+        (check_scanned ~git:false caps "only the files outside generated"
+           ~files:force_exclude_files ~expected:[ "keep.js"; "src/app.js" ]
+           [ "--exclude"; "generated"; "." ]);
+      t "force exclude: folder pattern, git"
+        (check_scanned ~git:true caps "the file is excluded"
+           ~files:force_exclude_files ~expected:[]
+           [ "--force-exclude"; "--exclude"; "generated"; "generated/gen.js" ]);
+      t "force exclude: full relative path, git"
+        (check_scanned ~git:true caps "the file is excluded"
+           ~files:force_exclude_files ~expected:[]
+           [
+             "--force-exclude";
+             "--exclude";
+             "generated/gen.js";
+             "generated/gen.js";
+           ]);
+      t "force exclude: include folder pattern, no git"
+        (check_scanned ~git:false caps "the file is scanned"
+           ~files:force_exclude_files ~expected:[ "generated/gen.js" ]
+           [ "--force-exclude"; "--include"; "generated"; "generated/gen.js" ]);
+      t "force exclude: include full relative path, no git"
+        (check_scanned ~git:false caps "the file is scanned"
+           ~files:force_exclude_files ~expected:[ "generated/gen.js" ]
+           [
+             "--force-exclude";
+             "--include";
+             "generated/gen.js";
+             "generated/gen.js";
+           ]);
+      t "force exclude: include basename pattern, no git"
+        (check_scanned ~git:false caps "the file is scanned"
+           ~files:force_exclude_files ~expected:[ "generated/gen.js" ]
+           [ "--force-exclude"; "--include"; "gen.js"; "generated/gen.js" ]);
+      t "force exclude: include glob pattern, no git"
+        (check_scanned ~git:false caps "the file is scanned"
+           ~files:force_exclude_files ~expected:[ "generated/gen.js" ]
+           [ "--force-exclude"; "--include"; "*.js"; "generated/gen.js" ]);
+      t "force exclude: include unrelated folder, no git"
+        (check_scanned ~git:false caps "the file is left out"
+           ~files:force_exclude_files ~expected:[]
+           [ "--force-exclude"; "--include"; "src"; "generated/gen.js" ]);
+      t "force exclude: include folder pattern, git"
+        (check_scanned ~git:true caps "the file is scanned"
+           ~files:force_exclude_files ~expected:[ "generated/gen.js" ]
+           [ "--force-exclude"; "--include"; "generated"; "generated/gen.js" ]);
+      t "force exclude: nested folder pattern, no git"
+        (check_scanned ~git:false caps "the nested file is excluded"
+           ~files:
+             [
+               F.dir "a"
+                 [ F.dir "generated" [ F.File ("gen.js", "MARK\n") ] ];
+             ]
+           ~expected:[]
+           [
+             "--force-exclude";
+             "--exclude";
+             "generated";
+             "a/generated/gen.js";
+           ]);
+      t "force exclude: leading ./ on the file, no git"
+        (check_scanned ~git:false caps "the file is excluded"
+           ~files:force_exclude_files ~expected:[]
+           [
+             "--force-exclude";
+             "--exclude";
+             "generated";
+             "./generated/gen.js";
+           ]);
+      t "force exclude: file and folder together, no git"
+        (check_scanned ~git:false caps "the excluded file is left out"
+           ~files:force_exclude_files
+           ~expected:[ "keep.js"; "src/app.js" ]
+           [
+             "--force-exclude";
+             "--exclude";
+             "generated";
+             "generated/gen.js";
+             ".";
+           ]);
     ])

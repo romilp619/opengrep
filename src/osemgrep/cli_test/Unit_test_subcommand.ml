@@ -1064,6 +1064,60 @@ let test_rule_file_keys_of_a_dot_root (caps : Test_subcommand.caps) () =
     "the rule file without a target" [ "lonely.yaml" ]
     (List_.map Fpath.to_string res.config_missing_tests)
 
+(* $SEMGREP_TIMEOUT and its $OPENGREP_TIMEOUT alias set --timeout for
+ * 'opengrep test', matching 'opengrep scan'. The flag wins over both, the
+ * alias wins over the legacy name, and a value that is not a number is
+ * rejected.
+ *)
+let test_timeout_env (caps : Test_subcommand.caps) () =
+  let argv : string array = [| "opengrep-test"; "." |] in
+  let timeout_of () : float option = (Test_CLI.parse_argv argv).timeout in
+  let check_timeout (name : string) (expected : float option)
+      (vars : (string * string) list) (args : string array) : unit =
+    let run () =
+      Alcotest.(check (option (float 0.)))
+        name expected
+        (Test_CLI.parse_argv args).timeout
+    in
+    List.fold_right
+      (fun ((var : string), (value : string)) (k : unit -> unit) () ->
+        Semgrep_envvars.with_envvar var value k)
+      vars run ()
+  in
+  Alcotest.(check (option (float 0.)))
+    "no timeout flag and no variable" None (timeout_of ());
+  check_timeout "SEMGREP_TIMEOUT is honoured" (Some 1.)
+    [ ("SEMGREP_TIMEOUT", "1") ]
+    argv;
+  check_timeout "OPENGREP_TIMEOUT is honoured" (Some 1.)
+    [ ("OPENGREP_TIMEOUT", "1") ]
+    argv;
+  check_timeout "--timeout wins over SEMGREP_TIMEOUT" (Some 1.)
+    [ ("SEMGREP_TIMEOUT", "600") ]
+    [| "opengrep-test"; "--timeout"; "1"; "." |];
+  check_timeout "--timeout wins over OPENGREP_TIMEOUT" (Some 1.)
+    [ ("OPENGREP_TIMEOUT", "600") ]
+    [| "opengrep-test"; "--timeout"; "1"; "." |];
+  check_timeout "OPENGREP_TIMEOUT wins over SEMGREP_TIMEOUT" (Some 1.)
+    [ ("SEMGREP_TIMEOUT", "600"); ("OPENGREP_TIMEOUT", "1") ]
+    argv;
+  let invalid_env_is_rejected (var : string) : unit =
+    Semgrep_envvars.with_envvar var "abc" (fun () ->
+        match Test_CLI.parse_argv argv with
+        | exception Error.Exit_code (code : Exit_code.t) ->
+            Exit_code.Check.fatal code
+        | (_ : Test_CLI.conf) ->
+            Alcotest.fail
+              (Printf.sprintf "%s=abc should reject the test command" var))
+  in
+  invalid_env_is_rejected "OPENGREP_TIMEOUT";
+  invalid_env_is_rejected "SEMGREP_TIMEOUT";
+  (* the one-second limit from the variable times the slow rule out, as
+   * --timeout 1 does *)
+  Semgrep_envvars.with_envvar "OPENGREP_TIMEOUT" "1" (fun () ->
+      run_checks caps ~check:Exit_code.Check.findings
+        ~rule:"rule_that_timeout.yaml" ~target:"long.py" ~json:true ())
+
 (*****************************************************************************)
 (* Entry point *)
 (*****************************************************************************)
@@ -1121,6 +1175,8 @@ let tests (caps : < Test_subcommand.caps >) =
           (test_deep_prefix_in_the_id_list caps);
         t "--strict fails the run on an error of the scan"
           (test_strict_fails_on_a_scan_error caps);
+        t "$SEMGREP_TIMEOUT and $OPENGREP_TIMEOUT set the timeout"
+          (test_timeout_env caps);
       ]
     @ mk_fixtest_tests caps
     @ mk_checks_tests caps)

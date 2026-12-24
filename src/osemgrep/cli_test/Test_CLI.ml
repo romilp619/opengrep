@@ -119,16 +119,14 @@ why a rule did or did not match.|}
 
 (* coupling: Scan_CLI.o_timeout *)
 let o_timeout : float option Term.t =
-  let info =
-    Arg.info [ "timeout" ]
-      ~doc:
-        (Common.spf
-           {|Maximum time to spend running a rule on a single file in
+  H.float_opt_with_env [ "timeout" ] ~env:"SEMGREP_TIMEOUT"
+    ~doc:
+      (Common.spf
+         {|Maximum time to spend running a rule on a single file in
 seconds. If set to 0 will not have time limit. Defaults to %.1f s.
+May also be set with OPENGREP_TIMEOUT or SEMGREP_TIMEOUT.
 |}
-           Core_runner.default_conf.timeout)
-  in
-  Arg.value (Arg.opt (Arg.some Arg.float) None info)
+         Core_runner.default_conf.timeout)
 
 (* coupling: Scan_CLI.o_timeout_threshold *)
 let o_timeout_threshold : int option Term.t =

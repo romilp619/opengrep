@@ -1,0 +1,6 @@
+rules:
+  - id: no-nested
+    pattern: $CURSOR.execute($QUERY, ...)
+    message: query $QUERY
+    languages: [python]
+    severity: ERROR

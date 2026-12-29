@@ -1,0 +1,10 @@
+--- begin input files ---
+no-nested.py
+no-nested.yaml
+--- end input files ---
+Initialized empty Git repository in <TMP>/<MASKED>/.git/
+[main (root-commit) <MASKED>] Add files
+ 2 files changed, 7 insertions(+)
+ create mode 100644 no-nested.py
+ create mode 100644 no-nested.yaml
+{"version":"<MASKED>","results":[{"check_id":"no-nested","path":"no-nested.py","start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":52,"offset":51},"extra":{"metavars":{"$CURSOR":{"start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":7,"offset":6},"abstract_content":"cursor"},"$QUERY":{"start":{"line":1,"col":16,"offset":15},"end":{"line":1,"col":51,"offset":50},"abstract_content":"\"SELECT * FROM t WHERE n = \"+name"}},"message":"query \"SELECT * FROM t WHERE n = \" + name","metadata":{},"severity":"ERROR","fingerprint":"db4170f33636e8c50ab229b8a4ebb4780eed76684aa12a93c421cb8e37f0cdf2460a2f77094c6b62803ee970ef6426cf6558dffda670d707a7caa667a6a8020c_0","lines":"cursor.execute(\"SELECT * FROM t WHERE n = \" + name)","is_ignored":false,"validation_state":"NO_VALIDATOR","engine_kind":"Opengrep"}}],"errors":[],"paths":{"scanned":["no-nested.py"]},"interfile_languages_used":[],"skipped_rules":[]}

@@ -1,0 +1,11 @@
+rules:
+  - id: drop-table
+    patterns:
+      - pattern: $CURSOR.execute("$SQL", ...)
+      - metavariable-pattern:
+          metavariable: $SQL
+          language: generic
+          pattern: DROP TABLE $T
+    message: drops table $T
+    languages: [python]
+    severity: ERROR

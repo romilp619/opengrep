@@ -1,0 +1,10 @@
+rules:
+  - id: nested-metavariable-pattern-several
+    patterns:
+      - pattern: sink($CODE)
+      - metavariable-pattern:
+          metavariable: $CODE
+          pattern: foo($X)
+    message: nested call of $X
+    languages: [python]
+    severity: ERROR

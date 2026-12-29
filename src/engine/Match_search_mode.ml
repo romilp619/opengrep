@@ -904,10 +904,12 @@ and evaluate_formula env opt_context
                We should keep around a copy of the original range, because otherwise
                if we have no new bindings to add, we'll kill the range.
            *)
-           r
-           :: (new_bindings_list
-              |> List_.map (fun new_bindings ->
-                     { r with RM.mvars = new_bindings @ r.RM.mvars })))
+           match new_bindings_list with
+           | [] -> [ r ]
+           | new_bindings_list ->
+               new_bindings_list
+               |> List_.map (fun new_bindings ->
+                      { r with RM.mvars = new_bindings @ r.RM.mvars }))
   in
 
   let ranges =

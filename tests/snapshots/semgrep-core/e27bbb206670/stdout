@@ -1,0 +1,10 @@
+--- begin input files ---
+nested-generic.py
+nested-generic.yaml
+--- end input files ---
+Initialized empty Git repository in <TMP>/<MASKED>/.git/
+[main (root-commit) <MASKED>] Add files
+ 2 files changed, 12 insertions(+)
+ create mode 100644 nested-generic.py
+ create mode 100644 nested-generic.yaml
+{"version":"<MASKED>","results":[{"check_id":"drop-table","path":"nested-generic.py","start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":35,"offset":34},"extra":{"metavars":{"$CURSOR":{"start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":7,"offset":6},"abstract_content":"cursor"},"$SQL":{"start":{"line":1,"col":17,"offset":16},"end":{"line":1,"col":33,"offset":32},"abstract_content":"DROP TABLE users"},"$T":{"start":{"line":1,"col":28,"offset":27},"end":{"line":1,"col":33,"offset":32},"abstract_content":"users"}},"message":"drops table users","metadata":{},"severity":"ERROR","fingerprint":"ad75f5f0a1856284dceaca7e8c6d08743305317e5baeb852d15b935547cfdb08f908b488e26642213fac52450cbedf44c4c6d2674a404dae5ecb749806adbfcf_0","lines":"cursor.execute(\"DROP TABLE users\")","is_ignored":false,"validation_state":"NO_VALIDATOR","engine_kind":"Opengrep"}}],"errors":[],"paths":{"scanned":["nested-generic.py"]},"interfile_languages_used":[],"skipped_rules":[]}

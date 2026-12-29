@@ -447,6 +447,27 @@ let tests (caps : < Scan_subcommand.caps >) =
         ~checked_output:(Testo.stdout ()) ~normalize:normalise
         (json_findings caps ~rule:"rules/metavariable-pattern/test2.yaml"
            ~targets:[ "targets/metavariable-pattern/test2.php" ]);
+      (* The message interpolates a metavariable bound in the nested
+         pattern. One finding, with that metavariable filled in. *)
+      t "findings: metavariable-pattern binding in the message"
+        ~checked_output:(Testo.stdout ()) ~normalize:normalise
+        (json_findings caps
+           ~rule:"rules/metavariable-pattern/nested-message.yaml"
+           ~targets:[ "targets/metavariable-pattern/nested-message.py" ]);
+      t "findings: metavariable-pattern binding in the message, language generic"
+        ~checked_output:(Testo.stdout ()) ~normalize:normalise
+        (json_findings caps
+           ~rule:"rules/metavariable-pattern/nested-generic.yaml"
+           ~targets:[ "targets/metavariable-pattern/nested-generic.py" ]);
+      t "findings: several nested metavariable-pattern bindings"
+        ~checked_output:(Testo.stdout ()) ~normalize:normalise
+        (json_findings caps
+           ~rule:"rules/metavariable-pattern/nested-several.yaml"
+           ~targets:[ "targets/metavariable-pattern/nested-several.py" ]);
+      t "findings: match without a nested metavariable-pattern binding"
+        ~checked_output:(Testo.stdout ()) ~normalize:normalise
+        (json_findings caps ~rule:"rules/metavariable-pattern/no-nested.yaml"
+           ~targets:[ "targets/metavariable-pattern/no-nested.py" ]);
       (* pattern-regex at the top of a rule, and as a child of patterns.
          python: test_regex_rule__top *)
       t "findings: pattern-regex at the top" ~checked_output:(Testo.stdout ())

@@ -1,0 +1,10 @@
+--- begin input files ---
+nested-message.py
+nested-message.yaml
+--- end input files ---
+Initialized empty Git repository in <TMP>/<MASKED>/.git/
+[main (root-commit) <MASKED>] Add files
+ 2 files changed, 11 insertions(+)
+ create mode 100644 nested-message.py
+ create mode 100644 nested-message.yaml
+{"version":"<MASKED>","results":[{"check_id":"concat","path":"nested-message.py","start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":52,"offset":51},"extra":{"metavars":{"$CURSOR":{"start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":7,"offset":6},"abstract_content":"cursor"},"$QUERY":{"start":{"line":1,"col":16,"offset":15},"end":{"line":1,"col":51,"offset":50},"abstract_content":"\"SELECT * FROM t WHERE n = \"+name"},"$X":{"start":{"line":1,"col":47,"offset":46},"end":{"line":1,"col":51,"offset":50},"abstract_content":"name"}},"message":"query built with name","metadata":{},"severity":"ERROR","fingerprint":"da7f0d6322444d95cb97e69d033779a377919cdb443facb68cd73b7b463e22c0e5a6580ae64b22dca14d9ac87c83f41aa22ae49ac929e84ecc92f38be5b1f30e_0","lines":"cursor.execute(\"SELECT * FROM t WHERE n = \" + name)","is_ignored":false,"validation_state":"NO_VALIDATOR","engine_kind":"Opengrep"}}],"errors":[],"paths":{"scanned":["nested-message.py"]},"interfile_languages_used":[],"skipped_rules":[]}

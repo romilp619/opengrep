@@ -1,0 +1,10 @@
+rules:
+  - id: concat
+    patterns:
+      - pattern: $CURSOR.execute($QUERY, ...)
+      - metavariable-pattern:
+          metavariable: $QUERY
+          pattern: '"..." + $X'
+    message: query built with $X
+    languages: [python]
+    severity: ERROR

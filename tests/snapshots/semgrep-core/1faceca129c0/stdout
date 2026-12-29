@@ -1,0 +1,10 @@
+--- begin input files ---
+nested-several.py
+nested-several.yaml
+--- end input files ---
+Initialized empty Git repository in <TMP>/<MASKED>/.git/
+[main (root-commit) <MASKED>] Add files
+ 2 files changed, 11 insertions(+)
+ create mode 100644 nested-several.py
+ create mode 100644 nested-several.yaml
+{"version":"<MASKED>","results":[{"check_id":"nested-several","path":"nested-several.py","start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":22,"offset":21},"extra":{"metavars":{"$CODE":{"start":{"line":1,"col":6,"offset":5},"end":{"line":1,"col":21,"offset":20},"abstract_content":"foo(a)+foo(b)"},"$X":{"start":{"line":1,"col":10,"offset":9},"end":{"line":1,"col":11,"offset":10},"abstract_content":"a"}},"message":"nested call of a","metadata":{},"severity":"ERROR","fingerprint":"0dd8d2a269294339563da6b9195c0f564fffa654d5a26eabdca5ab1dee43646bd5831fa75dcc23c119a6ed6e62e3fd97c4aed83c3c4631c3d7777ab7caeb58fa_0","lines":"sink(foo(a) + foo(b))","is_ignored":false,"validation_state":"NO_VALIDATOR","engine_kind":"Opengrep"}},{"check_id":"nested-several","path":"nested-several.py","start":{"line":1,"col":1,"offset":0},"end":{"line":1,"col":22,"offset":21},"extra":{"metavars":{"$CODE":{"start":{"line":1,"col":6,"offset":5},"end":{"line":1,"col":21,"offset":20},"abstract_content":"foo(a)+foo(b)"},"$X":{"start":{"line":1,"col":19,"offset":18},"end":{"line":1,"col":20,"offset":19},"abstract_content":"b"}},"message":"nested call of b","metadata":{},"severity":"ERROR","fingerprint":"d1513e941ef731f7cdafdd68b8045ef7cb4aa727310ac4d72a4ae1ad6d52bbc44fbd490b6ce96cc0badc699967b62f2e0caf5f48c14974b1c508e78a76c2c4d7_0","lines":"sink(foo(a) + foo(b))","is_ignored":false,"validation_state":"NO_VALIDATOR","engine_kind":"Opengrep"}}],"errors":[],"paths":{"scanned":["nested-several.py"]},"interfile_languages_used":[],"skipped_rules":[]}
